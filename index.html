@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 AI Reel Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a1a;
+            --surface: #141428;
+            --surface2: #1e1e3a;
+            --accent: #7c3aed;
+            --accent2: #a855f7;
+            --accent-glow: rgba(124, 58, 237, 0.3);
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Animated Background ── */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-animation .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: float 20s infinite ease-in-out;
+        }
+        .bg-animation .orb:nth-child(1) {
+            width: 400px; height: 400px;
+            background: #7c3aed;
+            top: -100px; left: -100px;
+            animation-delay: 0s;
+        }
+        .bg-animation .orb:nth-child(2) {
+            width: 300px; height: 300px;
+            background: #ec4899;
+            top: 50%; right: -50px;
+            animation-delay: -7s;
+        }
+        .bg-animation .orb:nth-child(3) {
+            width: 350px; height: 350px;
+            background: #06b6d4;
+            bottom: -100px; left: 30%;
+            animation-delay: -14s;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -50px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        /* ── Layout ── */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: var(--text2);
+            font-size: 1.1rem;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid rgba(124, 58, 237, 0.15);
+            border-radius: 20px;
+            padding: 35px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+        .card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ── Form ── */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            color: var(--text2);
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--surface2);
+            border-radius: 12px;
+            background: var(--surface2);
+            color: var(--text);
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        /* ── Presets ── */
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .preset-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--surface2);
+            border-radius: 20px;
+            background: var(--surface2);
+            color: var(--text2);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s;
+        }
+        .preset-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent2);
+            background: rgba(124, 58, 237, 0.1);
+        }
+
+        /* ── Generate Button ── */
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), #ec4899);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .generate-btn .spinner {
+            display: none;
+            width: 22px; height: 22px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+        }
+        .generate-btn.loading .spinner { display: inline-block; }
+        .generate-btn.loading .btn-text { }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Progress ── */
+        .progress-section {
+            display: none;
+        }
+        .progress-section.active { display: block; }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: var(--surface2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #ec4899);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .progress-status {
+            font-size: 0.95rem;
+            color: var(--text2);
+            text-align: center;
+        }
+
+        .progress-pct {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            background: linear-gradient(135deg, var(--accent), #ec4899);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ── Steps ── */
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--text2);
+            opacity: 0.4;
+            transition: all 0.3s;
+        }
+        .step.active {
+            opacity: 1;
+            color: var(--accent2);
+        }
+        .step.done {
+            opacity: 1;
+            color: var(--success);
+        }
+        .step-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--text2);
+            transition: all 0.3s;
+        }
+        .step.active .step-dot { background: var(--accent2); box-shadow: 0 0 10px var(--accent-glow); }
+        .step.done .step-dot { background: var(--success); }
+
+        /* ── Result ── */
+        .result-section {
+            display: none;
+            text-align: center;
+        }
+        .result-section.active { display: block; }
+
+        .video-container {
+            position: relative;
+            max-width: 350px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        .video-container video {
+            width: 100%;
+            display: block;
+            border-radius: 20px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--accent), #ec4899);
+            color: white;
+        }
+        .action-btn.secondary {
+            background: transparent;
+            border-color: var(--accent);
+            color: var(--accent2);
+        }
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* ── Error ── */
+        .error-msg {
+            display: none;
+            padding: 15px 20px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            border-radius: 12px;
+            color: var(--error);
+            margin-top: 15px;
+        }
+        .error-msg.active { display: block; }
+
+        /* ── Examples grid ── */
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+        }
+        .example-card {
+            padding: 16px;
+            background: var(--surface2);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        .example-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+        .example-card .emoji { font-size: 1.8rem; margin-bottom: 8px; }
+        .example-card .title { font-weight: 600; font-size: 0.9rem; }
+        .example-card .desc { font-size: 0.8rem; color: var(--text2); margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎬 AI Reel Generator</h1>
+            <p>Create viral Instagram Reels with AI — talking food items, dramatic stories & more!</p>
+        </div>
+
+        <!-- Input Form -->
+        <div class="card" id="formCard">
+            <h2>✨ Create Your Reel</h2>
+
+            <div class="form-group">
+                <label>💡 Story Concept</label>
+                <textarea id="concept" placeholder="e.g., Rasgulla and Green Chilli's marriage — Rasgulla is sweet and shy, Chilli is hot-tempered. Their families are fighting!"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>🔥 Trending Ideas (click to use)</label>
+                <div class="examples-grid">
+                    <div class="example-card" onclick="useConcept('Rasgulla aur Hari Mirchi ki love story aur shaadi - Rasgulla bahut sweet hai aur Mirchi bahut teekhi')">
+                        <div class="emoji">🍬🌶️</div>
+                        <div class="title">Rasgulla × Chilli Wedding</div>
+                        <div class="desc">Sweet meets spicy love story</div>
+                    </div>
+                    <div class="example-card" onclick="useConcept('Samosa and Jalebi breakup story - Samosa found Jalebi with Gulab Jamun')">
+                        <div class="emoji">🔺🍩</div>
+                        <div class="title">Samosa × Jalebi Breakup</div>
+                        <div class="desc">Love triangle drama</div>
+                    </div>
+                    <div class="example-card" onclick="useConcept('Chai vs Coffee fight over who is the best morning drink in India - very dramatic argument')">
+                        <div class="emoji">☕🫖</div>
+                        <div class="title">Chai vs Coffee War</div>
+                        <div class="desc">Morning drink supremacy</div>
+                    </div>
+                    <div class="example-card" onclick="useConcept('Paneer trying to get into a non-veg party but Chicken and Mutton are the bouncers')">
+                        <div class="emoji">🧀🍗</div>
+                        <div class="title">Paneer at Non-Veg Party</div>
+                        <div class="desc">Veg vs Non-veg comedy</div>
+                    </div>
+                    <div class="example-card" onclick="useConcept('Idli and Dosa are siblings fighting over who is more popular in South India')">
+                        <div class="emoji">🫓🥞</div>
+                        <div class="title">Idli vs Dosa Rivalry</div>
+                        <div class="desc">Sibling food fight</div>
+                    </div>
+                    <div class="example-card" onclick="useConcept('Pani Puri interviewing for a job at a 5-star restaurant but they think she is too street-style')">
+                        <div class="emoji">🥟⭐</div>
+                        <div class="title">Pani Puri Job Interview</div>
+                        <div class="desc">Street food goes premium</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>🌐 Language</label>
+                    <select id="language">
+                        <option value="hindi">Hindi</option>
+                        <option value="english">English</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>⏱️ Duration</label>
+                    <select id="duration">
+                        <option value="short">Short (~30s)</option>
+                        <option value="medium">Medium (~60s)</option>
+                        <option value="long">Long (~90s)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>🎭 Voice Style</label>
+                    <select id="voiceStyle">
+                        <option value="dramatic">Dramatic</option>
+                        <option value="funny">Funny</option>
+                        <option value="romantic">Romantic</option>
+                        <option value="angry">Angry</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>🎨 Art Style</label>
+                    <select id="artStyle">
+                        <option value="cartoon">Cartoon</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="generate-btn" id="generateBtn" onclick="generateVideo()">
+                <span class="spinner"></span>
+                <span class="btn-text">🚀 Generate Reel</span>
+            </button>
+
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
+
+        <!-- Progress -->
+        <div class="card progress-section" id="progressSection">
+            <h2>⚡ Generating Your Reel</h2>
+
+            <div class="progress-pct" id="progressPct">0%</div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="progress-status" id="progressStatus">Starting...</div>
+
+            <div class="steps">
+                <div class="step" id="step-script">
+                    <span class="step-dot"></span> Script
+                </div>
+                <div class="step" id="step-art">
+                    <span class="step-dot"></span> Characters
+                </div>
+                <div class="step" id="step-voice">
+                    <span class="step-dot"></span> Voices
+                </div>
+                <div class="step" id="step-animate">
+                    <span class="step-dot"></span> Animation
+                </div>
+                <div class="step" id="step-render">
+                    <span class="step-dot"></span> Render
+                </div>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div class="card result-section" id="resultSection">
+            <h2>🎉 Your Reel is Ready!</h2>
+
+            <div class="video-container">
+                <video id="resultVideo" controls playsinline></video>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn primary" onclick="downloadVideo()">
+                    ⬇️ Download MP4
+                </button>
+                <button class="action-btn secondary" onclick="createAnother()">
+                    ✨ Create Another
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '';  // same origin
+        let currentJobId = null;
+        let pollInterval = null;
+
+        function useConcept(text) {
+            document.getElementById('concept').value = text;
+            document.getElementById('concept').focus();
+        }
+
+        async function generateVideo() {
+            const concept = document.getElementById('concept').value.trim();
+            if (!concept) {
+                showError('Please enter a story concept!');
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.classList.add('loading');
+            hideError();
+
+            const payload = {
+                concept: concept,
+                language: document.getElementById('language').value,
+                duration: document.getElementById('duration').value,
+                voice_style: document.getElementById('voiceStyle').value,
+                style: document.getElementById('artStyle').value,
+            };
+
+            try {
+                const res = await fetch(`${API}/api/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+                const data = await res.json();
+                currentJobId = data.job_id;
+
+                // Show progress
+                document.getElementById('progressSection').classList.add('active');
+                document.getElementById('resultSection').classList.remove('active');
+
+                // Start polling
+                pollInterval = setInterval(pollStatus, 1500);
+
+            } catch (err) {
+                showError(`Failed to start: ${err.message}`);
+                btn.disabled = false;
+                btn.classList.remove('loading');
+            }
+        }
+
+        async function pollStatus() {
+            if (!currentJobId) return;
+
+            try {
+                const res = await fetch(`${API}/api/status/${currentJobId}`);
+                const data = await res.json();
+
+                // Update progress
+                const pct = data.progress || 0;
+                document.getElementById('progressBar').style.width = `${pct}%`;
+                document.getElementById('progressPct').textContent = `${pct}%`;
+                document.getElementById('progressStatus').textContent = data.message || '';
+
+                // Update steps
+                updateSteps(pct);
+
+                if (data.status === 'completed') {
+                    clearInterval(pollInterval);
+                    showResult(data);
+                } else if (data.status === 'error') {
+                    clearInterval(pollInterval);
+                    showError(data.error || 'Generation failed');
+                    resetForm();
+                }
+            } catch (err) {
+                console.error('Poll error:', err);
+            }
+        }
+
+        function updateSteps(pct) {
+            const steps = [
+                { id: 'step-script',  min: 5,  max: 20  },
+                { id: 'step-art',     min: 20, max: 40  },
+                { id: 'step-voice',   min: 40, max: 65  },
+                { id: 'step-animate', min: 65, max: 90  },
+                { id: 'step-render',  min: 90, max: 100 },
+            ];
+            steps.forEach(s => {
+                const el = document.getElementById(s.id);
+                el.classList.remove('active', 'done');
+                if (pct >= s.max) el.classList.add('done');
+                else if (pct >= s.min) el.classList.add('active');
+            });
+        }
+
+        function showResult(data) {
+            document.getElementById('progressSection').classList.remove('active');
+            document.getElementById('resultSection').classList.add('active');
+
+            const video = document.getElementById('resultVideo');
+            // Build URL from the video path
+            const filename = data.video_url.split('/').pop();
+            video.src = `${API}/outputs/${filename}`;
+            video.load();
+
+            resetForm();
+        }
+
+        function downloadVideo() {
+            if (!currentJobId) return;
+            window.open(`${API}/api/download/${currentJobId}`, '_blank');
+        }
+
+        function createAnother() {
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('progressSection').classList.remove('active');
+            document.getElementById('concept').value = '';
+            currentJobId = null;
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = '❌ ' + msg;
+            el.classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').classList.remove('active');
+        }
+
+        function resetForm() {
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = false;
+            btn.classList.remove('loading');
+        }
+    </script>
+</body>
+</html>
